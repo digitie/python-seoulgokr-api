@@ -37,6 +37,9 @@ seoulgokr client facade
   `SeoulSchemaDriftError`다. 값이 빈 키, 일부 row에만 없는 희소 필드, 처음 보는 새 키는
   실패 사유가 아니다. 원천 명세상 통째로 없을 수 있는 필드는 표 옆에 이유와 함께 명시적으로
   뺀다(현재 `GetParkingInfo`의 좌표). 기본은 실패, `schema_drift="warn"`은 경고만 낸다.
+  식별 키는 항상, 값 키는 응답 row 3개 이상일 때만 본다. citydata는 장소 객체 하나라
+  `AREA_NM`·`AREA_CD`와(블록이 있을 때) 혼잡도만 본다. 형식 변경은 `seoulgokr` logger에도
+  매번 남긴다.
 - 주차장 좌표: 실시간 `GetParkingInfo`(OA-21709)는 좌표를 싣지 않는다. 좌표가 필요하면 기준정보
   `GetParkInfo`(OA-13122)의 `LAT`/`LOT`를 `PKLT_CD`로 붙인다. 위경도는 대한민국 범위 안의
   쌍만 좌표로 보고, `0.0`·범위 밖 값은 `None`이다(원문은 `raw`).

@@ -12,11 +12,22 @@ alias로 읽고 없으면 ``None``을 넣으므로, 이름이 바뀌면 오류 �
   찾는 단서다.
 
 키 비교는 파서의 ``first_value``와 같은 정규화(소문자·영숫자만)를 쓴다.
+
+## 식별 키와 값 키
+
+"모든 row에서 없다"는 row가 1개뿐인 응답(단건 조회·citydata 장소 객체)에서는 "이 row에
+없다"와 같아진다. 그래서 서비스마다 식별 키(``identity`` — id·이름·수신 시각처럼 row마다 반드시
+오는 키)를 정하고, 그 밖의 값 키(속도·통행시간·주소·안내 문구 등)는 응답 row가
+:data:`MIN_ROWS_FOR_VALUE_KEYS`(3)개 이상일 때만 검사한다.
+
+형식 변경은 ``warnings``(기본 필터는 같은 위치 경고를 한 번만 보여 준다)와 별도로
+``logging.getLogger("seoulgokr")``에 매번 WARNING으로 남긴다(값 없는 같은 메시지).
 """
 
 from __future__ import annotations
 
 import difflib
+import logging
 import warnings
 from collections.abc import Iterable, Mapping
 from typing import Any, Literal
@@ -31,6 +42,10 @@ FieldAliases = Mapping[str, tuple[str, ...]]
 """모델 필드 이름 → 원천 키 alias 목록."""
 
 MAX_UNKNOWN_KEYS = 10
+MIN_ROWS_FOR_VALUE_KEYS = 3
+"""값 키를 검사하는 최소 응답 row 수. 식별 키는 row 1개부터 검사한다."""
+
+logger = logging.getLogger("seoulgokr")
 
 
 class SeoulSchemaDriftWarning(UserWarning):
@@ -42,27 +57,38 @@ def check_schema_drift(
     *,
     service: str,
     fields: FieldAliases,
+    identity: Iterable[str],
     optional: Iterable[str] = (),
     mode: SchemaDriftMode = "raise",
 ) -> None:
-    """응답 row 전체에서 기대 필드의 원천 키가 통째로 사라졌는지 본다."""
+    """응답 row 전체에서 기대 필드의 원천 키가 통째로 사라졌는지 본다.
+
+    ``identity`` 필드는 항상, 나머지(값 키)는 row가 :data:`MIN_ROWS_FOR_VALUE_KEYS`개 이상일
+    때만 본다.
+    """
 
     present: set[str] = set()
     original: dict[str, str] = {}
-    seen_row = False
+    row_count = 0
     for row in rows:
-        seen_row = True
+        row_count += 1
         for key in row:
             normalized = normalize_key(str(key))
             present.add(normalized)
             original.setdefault(normalized, str(key))
-    if not seen_row:
+    if not row_count:
         return
+    identity_fields = set(identity)
+    unknown_fields = identity_fields - set(fields)
+    if unknown_fields:
+        raise ValueError(f"unknown identity fields: {sorted(unknown_fields)}")
+    check_values = row_count >= MIN_ROWS_FOR_VALUE_KEYS
     skip = set(optional)
     missing = {
         name: aliases
         for name, aliases in fields.items()
         if name not in skip
+        and (check_values or name in identity_fields)
         and not any(normalize_key(alias) in present for alias in aliases)
     }
     if not missing:
@@ -73,6 +99,7 @@ def check_schema_drift(
         [alias for aliases in missing.values() for alias in aliases],
     )
     error = SeoulSchemaDriftError(service, missing, unknown)
+    logger.warning(str(error))
     if mode == "raise":
         raise error
     warnings.warn(str(error), SeoulSchemaDriftWarning, stacklevel=3)

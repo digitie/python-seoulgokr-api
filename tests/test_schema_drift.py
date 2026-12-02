@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import copy
+import logging
 import pickle
+import warnings
 from typing import Any
 
 import httpx
@@ -109,14 +111,85 @@ def test_alias_match_ignores_case_and_underscores() -> None:
     assert items[0].last_data_sync_time is not None
 
 
-def test_citydata_block_rename_is_detected() -> None:
+def test_citydata_area_code_rename_is_detected() -> None:
     payload = load_json("citydata.json")
-    payload["CITYDATA"]["ROAD_TRAFFIC_STTS_V2"] = payload["CITYDATA"].pop(
-        "ROAD_TRAFFIC_STTS"
-    )
+    payload["CITYDATA"]["AREA_CODE"] = payload["CITYDATA"].pop("AREA_CD")
+    # 장소 코드는 LIVE_PPLTN_STTS 항목에도 있다(파서가 두 mapping을 합쳐 본다).
+    for row in payload["CITYDATA"]["LIVE_PPLTN_STTS"]:
+        row["AREA_CODE"] = row.pop("AREA_CD")
 
-    with pytest.raises(SeoulSchemaDriftError, match="road_traffic"):
+    with pytest.raises(SeoulSchemaDriftError, match="area_code"):
         parse_citydata(payload)
+
+
+def test_citydata_congestion_rename_is_detected_when_live_block_exists() -> None:
+    payload = load_json("citydata.json")
+    for row in payload["CITYDATA"]["LIVE_PPLTN_STTS"]:
+        row["AREA_CONGEST_LEVEL"] = row.pop("AREA_CONGEST_LVL")
+
+    with pytest.raises(SeoulSchemaDriftError, match="area_congestion_level"):
+        parse_citydata(payload)
+
+
+@pytest.mark.parametrize("live_block", ["absent", [], {}])
+def test_citydata_without_live_population_block_is_not_drift(live_block: object) -> None:
+    """실측 형태 그대로에서 LIVE_PPLTN_STTS만 빼거나 비운다 — 혼잡도는 선택 필드다."""
+
+    payload = load_json("citydata.json")
+    if live_block == "absent":
+        del payload["CITYDATA"]["LIVE_PPLTN_STTS"]
+    else:
+        payload["CITYDATA"]["LIVE_PPLTN_STTS"] = live_block
+
+    _, items = parse_citydata(payload)
+
+    assert items[0].area_code
+    assert items[0].area_congestion_level is None
+
+
+def test_one_row_traffic_without_speed_keys_is_not_drift() -> None:
+    """행 1개 응답에서 "모든 행에 없다"는 "이 행에 없다"와 같다 — 값 키는 보지 않는다."""
+
+    content = (
+        "<TrafficInfo><list_total_count>1</list_total_count>"
+        "<RESULT><CODE>INFO-000</CODE><MESSAGE>정상</MESSAGE></RESULT>"
+        "<row><link_id>1220003800</link_id></row></TrafficInfo>"
+    ).encode()
+
+    _, items = parse_traffic_info(parse_payload(content, content_type="application/xml"))
+
+    assert items[0].process_speed_kph is None
+
+
+def test_three_row_traffic_without_speed_keys_is_drift() -> None:
+    rows = "".join(
+        f"<row><link_id>12200038{index:02d}</link_id></row>" for index in range(3)
+    )
+    content = (
+        "<TrafficInfo><list_total_count>3</list_total_count>"
+        "<RESULT><CODE>INFO-000</CODE><MESSAGE>정상</MESSAGE></RESULT>"
+        f"{rows}</TrafficInfo>"
+    ).encode()
+
+    with pytest.raises(SeoulSchemaDriftError, match="process_speed_kph"):
+        parse_traffic_info(parse_payload(content, content_type="application/xml"))
+
+
+def test_every_drift_is_logged_not_only_warned_once(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    payload = load_json("parking_lots.json")
+    for row in payload["GetParkInfo"]["row"]:
+        row.pop("TPKCT")
+
+    with caplog.at_level(logging.WARNING, logger="seoulgokr"), warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for _ in range(2):
+            parse_parking_lots(copy.deepcopy(payload), schema_drift="warn")
+
+    records = [r for r in caplog.records if r.name == "seoulgokr" and "capacity" in r.message]
+    assert len(records) == 2
+    assert "세종로" not in records[0].message
 
 
 def test_warn_mode_keeps_rows_and_warns() -> None:

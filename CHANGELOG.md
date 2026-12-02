@@ -8,7 +8,10 @@
   (`SeoulParseError` 하위)를 낸다. 값이 빈 키와 일부 row에만 없는 희소 필드는 정상이다.
   메시지·속성에는 서비스, 사라진 필드와 alias, 처음 보는 키(사라진 이름과 닮은 키 먼저,
   최대 10개)만 싣고 값은 싣지 않는다. 기본은 실패이고 `SeoulOpenDataConfig(schema_drift="warn")`
-  으로 경고(`SeoulSchemaDriftWarning`)만 내게 할 수 있다.
+  으로 경고(`SeoulSchemaDriftWarning`)만 내게 할 수 있다. 식별 키(id·이름·수신 시각)는
+  항상, 값 키(속도·통행시간·주소 등)는 응답 row가 3개 이상일 때만 검사한다(row 1개에서는
+  "모든 row에 없다"가 "이 row에 없다"와 같다). citydata 혼잡도는 `LIVE_PPLTN_STTS` 블록이
+  있을 때만 검사한다. 형식 변경은 `seoulgokr` logger에도 매번 WARNING으로 남는다.
 - `GetParkingInfo`(OA-21709) 실시간 응답은 좌표 키를 싣지 않는다(2026-12-02 실측). 이 두
   필드는 검사에서 명시적으로 빼고, `ParkingRealtime.latitude/longitude`는 항상 `None`이다.
   좌표는 `parking_lots()`(`GetParkInfo`)의 값을 `PKLT_CD`(`parking_lot_id`)로 붙인다.

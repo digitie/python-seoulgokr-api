@@ -105,6 +105,22 @@ PARKING_LOT_FIELDS: FieldAliases = {
 }
 # citydata는 row 목록이 아니라 장소 객체 하나다. 혼잡도는 최상위 또는 LIVE_PPLTN_STTS 첫
 # 항목에 있어 두 mapping의 키를 합쳐 검사한다.
+# 서비스별 식별 키 — row 수와 무관하게 항상 검사한다. 나머지는 값 키(row 3개 이상일 때만).
+TRAFFIC_INFO_IDENTITY = frozenset({"link_id"})
+"""``prcs_spd``·``prcs_trv_time``은 값 키다."""
+SUBWAY_ARRIVAL_IDENTITY = frozenset(
+    {"subway_id", "station_id", "station_name", "train_no", "received_at"}
+)
+SUBWAY_POSITION_IDENTITY = frozenset(
+    {"subway_id", "station_id", "station_name", "train_no", "received_at"}
+)
+PARKING_REALTIME_IDENTITY = frozenset({"parking_lot_id", "parking_lot_name"})
+PARKING_LOT_IDENTITY = frozenset({"parking_lot_id", "parking_lot_name"})
+CITYDATA_IDENTITY = frozenset({"area_name", "area_code"})
+CITYDATA_CONGESTION = frozenset({"area_congestion_level", "area_congestion_message"})
+"""``LIVE_PPLTN_STTS`` 블록이 있을 때만 식별 키로 검사한다. 블록이 없거나 비면 선택 필드다
+(파서도 ``{}``로 대신한다). 교통·주차·지하철 블록은 값 키라 장소 객체 하나에서는 보지 않는다."""
+
 CITYDATA_FIELDS: FieldAliases = {
     "area_name": ("AREA_NM",),
     "area_code": ("AREA_CD",),
@@ -178,7 +194,11 @@ def parse_traffic_info(
             )
         )
     check_schema_drift(
-        envelope.rows, service="TrafficInfo", fields=fields, mode=schema_drift
+        envelope.rows,
+        service="TrafficInfo",
+        fields=fields,
+        identity=TRAFFIC_INFO_IDENTITY,
+        mode=schema_drift,
     )
     return envelope, tuple(items)
 
@@ -197,6 +217,7 @@ def parse_subway_arrivals(
         envelope.rows,
         service="realtimeStationArrival",
         fields=SUBWAY_ARRIVAL_FIELDS,
+        identity=SUBWAY_ARRIVAL_IDENTITY,
         mode=schema_drift,
     )
     return envelope, items
@@ -214,6 +235,7 @@ def parse_subway_positions(
         envelope.rows,
         service="realtimePosition",
         fields=SUBWAY_POSITION_FIELDS,
+        identity=SUBWAY_POSITION_IDENTITY,
         mode=schema_drift,
     )
     return envelope, items
@@ -252,6 +274,7 @@ def parse_parking_realtime(
         envelope.rows,
         service="GetParkingInfo",
         fields=PARKING_REALTIME_FIELDS,
+        identity=PARKING_REALTIME_IDENTITY,
         optional=PARKING_REALTIME_OPTIONAL,
         mode=schema_drift,
     )
@@ -289,6 +312,7 @@ def parse_parking_lots(
         envelope.rows,
         service="GetParkInfo",
         fields=PARKING_LOT_FIELDS,
+        identity=PARKING_LOT_IDENTITY,
         mode=schema_drift,
     )
     return envelope, items
@@ -341,10 +365,13 @@ def parse_citydata(
         live_population_row = {}
     if not data or not text_value(data, "AREA_NM", "area_nm"):
         raise SeoulParseError("citydata INFO-000 응답에 CITYDATA 영역 정보가 없습니다")
+    has_live_population = bool(live_population_row)
     check_schema_drift(
         ({**live_population_row, **data},),
         service="citydata",
         fields=CITYDATA_FIELDS,
+        identity=CITYDATA_IDENTITY | (CITYDATA_CONGESTION if has_live_population else set()),
+        optional=() if has_live_population else CITYDATA_CONGESTION,
         mode=schema_drift,
     )
     return envelope, (
