@@ -97,6 +97,18 @@ quota와 분당 rate limit을 이 숫자에서 추정하지 않는다.
 - OA-21709 공식 설명은 실제 데이터와 5분 이상 차이가 날 수 있고, 실시간 과거
   데이터는 별도 제공하지 않는다고 안내한다.
 
+### 서울 책방(서점) 현황정보 `TbSlibBookstoreInfo`
+
+- 데이터셋: `OA-21062` (data.seoul.go.kr)
+- `http://openapi.seoul.go.kr:8088/{KEY}/json/TbSlibBookstoreInfo/{START}/{END}/`
+- 열(2026-09-19 live): `STORE_SEQ_NO`(JSON number, 예 `2283.0`), `STORE_NAME`,
+  `GU_CODE`, `CODE_VALUE`(자치구 이름), `ADRES`(시 이름 없이 옴), `TEL_NO`,
+  `HMPG_URL`, `STORE_TYPE`, `STORE_TYPE_NAME`(꼬리 공백), `XCNTS`(**위도**),
+  `YDNTS`(**경도**), `SNS`. live 총계 606건.
+- 총계를 넘는 범위는 서비스 봉투 없이 `RESULT.CODE=INFO-200`만 온다. 인증 실패는
+  `json`을 요청해도 XML `INFO-100`으로 온다. 한 호출 1,000행 초과는 `ERROR-336`.
+- 실측 조각은 `tests/fixtures/bookstore/`에 있다.
+
 ### 실시간 도시데이터 `citydata`
 
 - 데이터셋: [OA-21285](https://data.seoul.go.kr/dataList/OA-21285/A/1/datasetView.do)
