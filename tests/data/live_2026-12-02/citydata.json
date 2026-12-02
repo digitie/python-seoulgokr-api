@@ -1,0 +1,285 @@
+{
+ "list_total_count": 1,
+ "RESULT": {
+  "RESULT.CODE": "INFO-000",
+  "RESULT.MESSAGE": "정상 처리되었습니다."
+ },
+ "CITYDATA": {
+  "AREA_NM": "광화문·덕수궁",
+  "AREA_CD": "POI009",
+  "LIVE_PPLTN_STTS": [
+   {
+    "AREA_NM": "광화문·덕수궁",
+    "AREA_CD": "POI009",
+    "AREA_CONGEST_LVL": "여유",
+    "AREA_CONGEST_MSG": "사람이 몰려있을 가능성이 낮고 붐빔은 거의 느껴지지 않아요. 도보 이동이 자유로워요.",
+    "AREA_PPLTN_MIN": "22000",
+    "AREA_PPLTN_MAX": "24000",
+    "MALE_PPLTN_RATE": "52.1",
+    "FEMALE_PPLTN_RATE": "47.9",
+    "PPLTN_RATE_0": "0.4",
+    "PPLTN_RATE_10": "2.8",
+    "PPLTN_RATE_20": "18.5",
+    "PPLTN_RATE_30": "24.7",
+    "PPLTN_RATE_40": "23.1",
+    "PPLTN_RATE_50": "18.9",
+    "PPLTN_RATE_60": "8.3",
+    "PPLTN_RATE_70": "3.3",
+    "RESNT_PPLTN_RATE": "27.3",
+    "NON_RESNT_PPLTN_RATE": "72.7",
+    "REPLACE_YN": "N",
+    "PPLTN_TIME": "2026-12-02 19:40",
+    "FCST_YN": "Y",
+    "FCST_PPLTN": [
+     {
+      "FCST_TIME": "2026-12-02 21:00",
+      "FCST_CONGEST_LVL": "여유",
+      "FCST_PPLTN_MIN": "18000",
+      "FCST_PPLTN_MAX": "20000"
+     }
+    ]
+   }
+  ],
+  "ROAD_TRAFFIC_STTS": {
+   "AVG_ROAD_DATA": {
+    "ROAD_MSG": "해당 장소로 이동·진입시 시간이 다소 소요될 수 있어요.",
+    "ROAD_TRAFFIC_IDX": "서행",
+    "ROAD_TRAFFIC_SPD": 18,
+    "ROAD_TRAFFIC_TIME": "2026-12-02 20:10"
+   },
+   "ROAD_TRAFFIC_STTS": [
+    {
+     "LINK_ID": "1000001401",
+     "ROAD_NM": "종로",
+     "START_ND_CD": "1000008000",
+     "START_ND_NM": "동아일보사",
+     "START_ND_XY": "126.9777588281918099_37.5701340596360964",
+     "END_ND_CD": "1000009002",
+     "END_ND_NM": "세종대로사거리",
+     "END_ND_XY": "126.9770959172438580_37.5701228829325231",
+     "DIST": "59.0",
+     "SPD": 10.0,
+     "IDX": "정체",
+     "XYLIST": "126.9770959172438580_37.5701228829325231|126.9777588281918099_37.5701340596360964"
+    }
+   ]
+  },
+  "PRK_STTS": [
+   {
+    "PRK_NM": "백영북창빌딩",
+    "PRK_CD": "3202173",
+    "PRK_TYPE": "BS",
+    "CPCTY": "24",
+    "CUR_PRK_CNT": "",
+    "CUR_PRK_TIME": "",
+    "CUR_PRK_YN": "N",
+    "PAY_YN": "Y",
+    "RATES": "2000",
+    "TIME_RATES": "30",
+    "ADD_RATES": "1000",
+    "ADD_TIME_RATES": "10",
+    "ADDRESS": "중구 북창동 18-9",
+    "ROAD_ADDR": "",
+    "LNG": "126.977556",
+    "LAT": "37.562981"
+   }
+  ],
+  "SUB_STTS": [
+   {
+    "SUB_STN_NM": "경복궁",
+    "SUB_STN_LINE": "3",
+    "SUB_STN_RADDR": "서울특별시 종로구 사직로 지하130(적선동)",
+    "SUB_STN_JIBUN": null,
+    "SUB_STN_X": "126.97353",
+    "SUB_STN_Y": "37.575762",
+    "SUB_DETAIL": [
+     {
+      "SUB_NT_STN": "1003000326",
+      "SUB_BF_STN": "1003000328",
+      "SUB_ROUTE_NM": "구파발행 - 독립문방면",
+      "SUB_LINE": "3호선",
+      "SUB_ORD": "01001구파발0",
+      "SUB_DIR": "상행",
+      "SUB_TERMINAL": "구파발",
+      "SUB_ARVTIME": "120",
+      "SUB_ARMG1": "전역 도착",
+      "SUB_ARMG2": "안국",
+      "SUB_ARVINFO": "전역도착"
+     }
+    ],
+    "SUB_FACIINFO": []
+   }
+  ],
+  "LIVE_SUB_PPLTN": {
+   "SUB_ACML_GTON_PPLTN_MIN": "111600",
+   "SUB_ACML_GTON_PPLTN_MAX": "111700",
+   "SUB_ACML_GTOFF_PPLTN_MIN": "140200",
+   "SUB_ACML_GTOFF_PPLTN_MAX": "140300",
+   "SUB_30WTHN_GTON_PPLTN_MIN": "5800",
+   "SUB_30WTHN_GTON_PPLTN_MAX": "5900",
+   "SUB_30WTHN_GTOFF_PPLTN_MIN": "1100",
+   "SUB_30WTHN_GTOFF_PPLTN_MAX": "1200",
+   "SUB_10WTHN_GTON_PPLTN_MIN": "2100",
+   "SUB_10WTHN_GTON_PPLTN_MAX": "2200",
+   "SUB_10WTHN_GTOFF_PPLTN_MIN": "350",
+   "SUB_10WTHN_GTOFF_PPLTN_MAX": "400",
+   "SUB_5WTHN_GTON_PPLTN_MIN": "1400",
+   "SUB_5WTHN_GTON_PPLTN_MAX": "1500",
+   "SUB_5WTHN_GTOFF_PPLTN_MIN": "250",
+   "SUB_5WTHN_GTOFF_PPLTN_MAX": "300",
+   "SUB_STN_CNT": "4",
+   "SUB_STN_TIME": "20261202"
+  },
+  "BUS_STN_STTS": [
+   {
+    "BUS_RESULT_MSG": "정상 호출되었습니다.",
+    "BUS_STN_ID": "100000384",
+    "BUS_ARS_ID": "1009",
+    "BUS_STN_NM": "광화문역",
+    "BUS_STN_X": "126.9763534416",
+    "BUS_STN_Y": "37.5701416811"
+   }
+  ],
+  "LIVE_BUS_PPLTN": {
+   "BUS_ACML_GTON_PPLTN_MIN": "27200",
+   "BUS_ACML_GTON_PPLTN_MAX": "27300",
+   "BUS_ACML_GTOFF_PPLTN_MIN": "30600",
+   "BUS_ACML_GTOFF_PPLTN_MAX": "30700",
+   "BUS_30WTHN_GTON_PPLTN_MIN": "1000",
+   "BUS_30WTHN_GTON_PPLTN_MAX": "1100",
+   "BUS_30WTHN_GTOFF_PPLTN_MIN": "450",
+   "BUS_30WTHN_GTOFF_PPLTN_MAX": "500",
+   "BUS_10WTHN_GTON_PPLTN_MIN": "300",
+   "BUS_10WTHN_GTON_PPLTN_MAX": "350",
+   "BUS_10WTHN_GTOFF_PPLTN_MIN": "90",
+   "BUS_10WTHN_GTOFF_PPLTN_MAX": "100",
+   "BUS_5WTHN_GTON_PPLTN_MIN": "150",
+   "BUS_5WTHN_GTON_PPLTN_MAX": "200",
+   "BUS_5WTHN_GTOFF_PPLTN_MIN": "20",
+   "BUS_5WTHN_GTOFF_PPLTN_MAX": "30",
+   "BUS_STN_CNT": "41",
+   "BUS_STN_TIME": "20261202"
+  },
+  "ACDNT_CNTRL_STTS": [],
+  "SBIKE_STTS": [
+   {
+    "SBIKE_SPOT_NM": "303. 광화문역 1번출구 앞",
+    "SBIKE_SPOT_ID": "ST-119",
+    "SBIKE_SHARED": "63",
+    "SBIKE_PARKING_CNT": "5",
+    "SBIKE_RACK_CNT": "8",
+    "SBIKE_X": 126.97466278,
+    "SBIKE_Y": 37.57176971
+   }
+  ],
+  "WEATHER_STTS": [
+   {
+    "WEATHER_TIME": "2026-12-02 20:10",
+    "TEMP": "13.5",
+    "MAX_TEMP": "13.0",
+    "MIN_TEMP": "10.0",
+    "HUMIDITY": "41",
+    "WIND_DIRCT": "NNE",
+    "WIND_SPD": "2.0",
+    "PRECIPITATION": "-",
+    "PRECPT_TYPE": "없음",
+    "PCP_MSG": "비 또는 눈 소식이 없어요.",
+    "SUNRISE": "07:29",
+    "SUNSET": "17:14",
+    "UV_INDEX_LVL": "낮음",
+    "UV_INDEX": "0",
+    "UV_MSG": "햇볕에 민감한 분들은 자외선 차단제를 발라주세요.",
+    "PM25_INDEX": "보통",
+    "PM25": "35",
+    "PM10_INDEX": "보통",
+    "PM10": "54",
+    "AIR_IDX": "나쁨",
+    "AIR_IDX_MVL": "102.0",
+    "AIR_IDX_MAIN": "",
+    "AIR_MSG": "장기간 또는 무리한 실외활동을 제한합니다.눈, 목 등에 통증이 느껴지고 기침이 난다면 실외활동을 피해주세요.",
+    "FCST24HOURS": [
+     {
+      "FCST_DT": "202612021800",
+      "TEMP": "12",
+      "PRECIPITATION": "-",
+      "PRECPT_TYPE": "없음",
+      "RAIN_CHANCE": "30",
+      "SKY_STTS": "흐림"
+     }
+    ],
+    "NEWS_LIST": []
+   }
+  ],
+  "CHARGER_STTS": [
+   {
+    "STAT_NM": "NIA빌딩",
+    "STAT_ID": "HM110247",
+    "STAT_ADDR": "서울특별시 중구 청계천로 14",
+    "STAT_X": "126.9788175",
+    "STAT_Y": "37.5687892",
+    "STAT_USETIME": "24시간 이용가능",
+    "STAT_PARKPAY": "Y",
+    "STAT_LIMITYN": "N",
+    "STAT_LIMITDETAIL": "",
+    "STAT_KINDDETAIL": "기타",
+    "CHARGER_DETAILS": [
+     {
+      "CHARGER_ID": "02",
+      "CHARGER_TYPE": "AC완속",
+      "CHARGER_STAT": "충전중",
+      "STATUPDDT": "2026-12-02 08:46",
+      "LASTTSDT": "2026-12-01 08:49",
+      "LASTTEDT": "2026-12-01 11:25",
+      "NOWTSDT": "2026-12-02 08:45",
+      "OUTPUT": "7",
+      "METHOD": "단독"
+     }
+    ]
+   }
+  ],
+  "EVENT_STTS": [
+   {
+    "EVENT_NM": "[서울시] 2026년 서울청년문화패스 신청자 모집",
+    "EVENT_PERIOD": "2025-12-22~2026-12-31",
+    "EVENT_PLACE": "온라인 접수",
+    "EVENT_X": 126.97860700965403,
+    "EVENT_Y": 37.56672958991572,
+    "PAY_YN": null,
+    "THUMBNAIL": "https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=5938aa8829de49fb918021baedc83e5a&thumb=Y",
+    "URL": "https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=156277&menuNo=200013",
+    "EVENT_ETC_DETAIL": null
+   }
+  ],
+  "LIVE_CMRCL_STTS": {
+   "AREA_CMRCL_LVL": "분주한",
+   "AREA_SH_PAYMENT_CNT": "145",
+   "AREA_SH_PAYMENT_AMT_MIN": 7000000,
+   "AREA_SH_PAYMENT_AMT_MAX": 7100000,
+   "CMRCL_RSB": [
+    {
+     "RSB_LRG_CTGR": "음식·음료",
+     "RSB_MID_CTGR": "한식",
+     "RSB_PAYMENT_LVL": "분주한",
+     "RSB_SH_PAYMENT_CNT": 33,
+     "RSB_SH_PAYMENT_AMT_MIN": 3400000,
+     "RSB_SH_PAYMENT_AMT_MAX": 3500000,
+     "RSB_MCT_CNT": 380,
+     "RSB_MCT_TIME": "202610"
+    }
+   ],
+   "CMRCL_MALE_RATE": 56.9,
+   "CMRCL_FEMALE_RATE": 43.1,
+   "CMRCL_10_RATE": 0.2,
+   "CMRCL_20_RATE": 9.5,
+   "CMRCL_30_RATE": 21.8,
+   "CMRCL_40_RATE": 29.0,
+   "CMRCL_50_RATE": 26.1,
+   "CMRCL_60_RATE": 13.5,
+   "CMRCL_PERSONAL_RATE": 57.9,
+   "CMRCL_CORPORATION_RATE": 42.1,
+   "CMRCL_TIME": "20261202 2000"
+  },
+  "LIVE_DST_MESSAGE": [],
+  "LIVE_YNA_NEWS": []
+ }
+}

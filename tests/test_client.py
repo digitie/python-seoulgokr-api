@@ -82,7 +82,13 @@ async def test_response_provenance_and_upstream_error_redact_echoed_key(config):
                 "TrafficInfo": {
                     "list_total_count": 1,
                     "RESULT": {"CODE": "INFO-000", "MESSAGE": "정상"},
-                    "row": [{"link_id": "unit-fixture-key"}],
+                    "row": [
+                        {
+                            "link_id": "unit-fixture-key",
+                            "prcs_spd": "1",
+                            "prcs_trv_time": "1",
+                        }
+                    ],
                 }
             },
         ),
@@ -131,10 +137,15 @@ async def test_subway_arrival_envelope_and_empty_values(config):
                 "trainLineNm": "성수행 - 강남방면",
                 "statnId": "1002000222",
                 "statnNm": "강남",
+                "statnFid": "",
+                "statnTid": "",
+                "bstatnNm": "",
                 "btrainNo": "1234",
                 "barvlDt": "",
                 "recptnDt": "2026-09-19 09:12:53",
                 "arvlMsg2": "곧 도착",
+                "arvlMsg3": "",
+                "arvlCd": "",
                 "lstcarAt": "0",
             }
         ],
@@ -177,10 +188,17 @@ async def test_position_and_parking_endpoints_use_expected_services(config):
                         {
                             "subwayId": "1001",
                             "subwayNm": "1호선",
+                            "statnId": "",
                             "statnNm": "종각",
                             "trainNo": "0049",
+                            "lastRecptnDt": "",
                             "recptnDt": "2026-09-19 09:12:53",
+                            "updnLine": "",
+                            "statnTid": "",
+                            "statnTnm": "",
+                            "trainSttus": "",
                             "directAt": "1",
+                            "lstcarAt": "",
                         }
                     ],
                 },
@@ -195,8 +213,10 @@ async def test_position_and_parking_endpoints_use_expected_services(config):
                         {
                             "PKLT_CD": "1",
                             "PKLT_NM": "서울역",
+                            "ADDR": "",
                             "TPKCT": "100",
                             "NOW_PRK_VHCL_CNT": "7",
+                            "NOW_PRK_VHCL_UPDT_TM": "",
                         }
                     ],
                 }
@@ -235,6 +255,7 @@ async def test_citydata_preserves_nested_blocks(config):
                     ],
                     "ROAD_TRAFFIC_STTS": {"AVG_ROAD_DATA": "원문"},
                     "PRK_STTS": [{"PRK_NM": "주차"}],
+                    "SUB_STTS": [],
                 },
             },
         )
@@ -473,7 +494,8 @@ async def test_retry_after_cooldown_is_shared_between_clients(config):
             headers={"content-type": "application/xml"},
             content=(
                 "<TrafficInfo><RESULT><CODE>INFO-000</CODE><MESSAGE>정상</MESSAGE>"
-                "</RESULT><row><link_id>link</link_id></row></TrafficInfo>"
+                "</RESULT><row><link_id>link</link_id><prcs_spd>1</prcs_spd>"
+                "<prcs_trv_time>1</prcs_trv_time></row></TrafficInfo>"
             ).encode(),
         )
 
@@ -513,7 +535,8 @@ async def test_application_quota_error_sets_shared_bounded_cooldown():
             headers={"content-type": "application/xml"},
             content=(
                 "<TrafficInfo><RESULT><CODE>INFO-000</CODE><MESSAGE>정상</MESSAGE>"
-                "</RESULT><row><link_id>link</link_id></row></TrafficInfo>"
+                "</RESULT><row><link_id>link</link_id><prcs_spd>1</prcs_spd>"
+                "<prcs_trv_time>1</prcs_trv_time></row></TrafficInfo>"
             ).encode(),
         )
 
@@ -599,7 +622,8 @@ async def test_non_quota_limit_message_keeps_transient_retry():
             headers={"content-type": "application/xml"},
             content=(
                 "<TrafficInfo><RESULT><CODE>INFO-000</CODE><MESSAGE>정상</MESSAGE>"
-                "</RESULT><row><link_id>link</link_id></row></TrafficInfo>"
+                "</RESULT><row><link_id>link</link_id><prcs_spd>1</prcs_spd>"
+                "<prcs_trv_time>1</prcs_trv_time></row></TrafficInfo>"
             ).encode(),
         )
 
@@ -800,7 +824,8 @@ async def test_general_limiter_scope_is_shared_across_subway_credentials():
             content=(
                 "<TrafficInfo><RESULT><CODE>INFO-000</CODE><MESSAGE>정상</MESSAGE>"
                 "</RESULT><list_total_count>1</list_total_count>"
-                "<row><link_id>link</link_id></row></TrafficInfo>"
+                "<row><link_id>link</link_id><prcs_spd>1</prcs_spd>"
+                "<prcs_trv_time>1</prcs_trv_time></row></TrafficInfo>"
             ).encode(),
         )
 
@@ -841,9 +866,18 @@ def test_static_parking_holiday_and_coordinate_aliases_are_preserved():
                     {
                         "PKLT_CD": "P1",
                         "PKLT_NM": "서울역",
+                        "ADDR": "",
+                        "TPKCT": "",
+                        "OPER_SE_NM": "",
+                        "WD_OPER_BGNG_TM": "",
+                        "WD_OPER_END_TM": "",
+                        "WE_OPER_BGNG_TM": "",
+                        "WE_OPER_END_TM": "",
                         "LHLDY_BGNG": "00:00",
                         "LHLDY": "23:59",
+                        "LAT": "37.55",
                         "LOT": "126.97",
+                        "LAST_DATA_SYNC_TM": "",
                     }
                 ],
             }
@@ -853,6 +887,7 @@ def test_static_parking_holiday_and_coordinate_aliases_are_preserved():
     assert envelope.list_total_count == 1
     assert items[0].holiday_open_time == "00:00"
     assert items[0].holiday_close_time == "23:59"
+    assert items[0].latitude == 37.55
     assert items[0].longitude == 126.97
 
 

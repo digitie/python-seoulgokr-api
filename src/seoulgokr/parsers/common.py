@@ -119,6 +119,12 @@ def extract_envelope(
         raise SeoulParseError(
             f"{service} INFO-000 응답에 list/row 데이터 표식이 없습니다"
         )
+    if result_code != "INFO-200" and not rows and (list_total_count or 0) > 0:
+        # 끝을 넘긴 페이지는 INFO-200이다. 정상 코드와 양수 건수인데 row가 없으면 row
+        # 구조가 바뀐 것이다 — 빈 결과로 삼키지 않는다.
+        raise SeoulParseError(
+            f"{service} 응답의 건수는 {list_total_count}인데 row를 찾지 못했습니다"
+        )
     return ParsedEnvelope(
         payload=payload,
         service_payload=service_payload,
@@ -404,8 +410,12 @@ def _int_or_none(value: Any) -> int | None:
         return None
 
 
-def _normalize_key(value: str) -> str:
+def normalize_key(value: str) -> str:
+    """원천 키 비교용 정규화 — 소문자·영숫자만 남긴다(``PKLT_CD`` == ``pklt_cd``)."""
     return re.sub(r"[^a-z0-9]", "", value.lower())
+
+
+_normalize_key = normalize_key
 
 
 def strip_tag(value: str) -> str:
