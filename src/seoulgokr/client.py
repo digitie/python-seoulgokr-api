@@ -331,7 +331,11 @@ class SeoulOpenDataClient:
                     effective_max_items = _paginated_response_limit(
                         api=api, request_kwargs=request_kwargs
                     )
-                envelope, items = parser(payload, max_items=effective_max_items)
+                envelope, items = parser(
+                    payload,
+                    max_items=effective_max_items,
+                    schema_drift=self.config.schema_drift,
+                )
             except RecursionError:
                 recursion_error = True
             except SeoulParseError:

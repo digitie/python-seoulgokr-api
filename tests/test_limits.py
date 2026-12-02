@@ -5,6 +5,7 @@ import gc
 
 import httpx
 import pytest
+from _samples import arrival_row
 from pydantic import ValidationError
 
 from seoulgokr import SeoulOpenDataClient, SeoulOpenDataConfig
@@ -117,7 +118,7 @@ async def test_realtime_subway_daily_budget_defaults_to_configured_public_limit(
             200,
             json={
                 "errorMessage": {"code": "INFO-000", "message": "정상"},
-                "realtimeArrivalList": [{"statnNm": "서울"}],
+                "realtimeArrivalList": [arrival_row("서울")],
             },
         )
 
@@ -219,7 +220,8 @@ async def test_same_scope_rejects_conflicting_max_concurrency():
             headers={"content-type": "application/xml"},
             content=(
                 "<TrafficInfo><RESULT><CODE>INFO-000</CODE><MESSAGE>정상</MESSAGE>"
-                "</RESULT><row><link_id>link</link_id></row></TrafficInfo>"
+                "</RESULT><row><link_id>link</link_id><prcs_spd>1</prcs_spd>"
+                "<prcs_trv_time>1</prcs_trv_time></row></TrafficInfo>"
             ).encode(),
         )
 
@@ -257,7 +259,8 @@ async def test_mutating_client_config_cannot_change_shared_max_concurrency():
             headers={"content-type": "application/xml"},
             content=(
                 "<TrafficInfo><RESULT><CODE>INFO-000</CODE><MESSAGE>정상</MESSAGE>"
-                "</RESULT><row><link_id>link</link_id></row></TrafficInfo>"
+                "</RESULT><row><link_id>link</link_id><prcs_spd>1</prcs_spd>"
+                "<prcs_trv_time>1</prcs_trv_time></row></TrafficInfo>"
             ).encode(),
         )
 
@@ -287,7 +290,8 @@ async def test_model_copy_secret_is_validated_before_transport(config):
         headers={"content-type": "application/xml"},
         content=(
             "<TrafficInfo><RESULT><CODE>INFO-000</CODE><MESSAGE>정상</MESSAGE>"
-            "</RESULT><row><link_id>link</link_id></row></TrafficInfo>"
+            "</RESULT><row><link_id>link</link_id><prcs_spd>1</prcs_spd>"
+            "<prcs_trv_time>1</prcs_trv_time></row></TrafficInfo>"
         ).encode(),
     )
     async with (
@@ -352,7 +356,8 @@ async def test_canonical_base_url_keeps_shared_quota_scope(suffix):
             headers={"content-type": "application/xml"},
             content=(
                 "<TrafficInfo><RESULT><CODE>INFO-000</CODE><MESSAGE>정상</MESSAGE>"
-                "</RESULT><row><link_id>link</link_id></row></TrafficInfo>"
+                "</RESULT><row><link_id>link</link_id><prcs_spd>1</prcs_spd>"
+                "<prcs_trv_time>1</prcs_trv_time></row></TrafficInfo>"
             ).encode(),
         )
 

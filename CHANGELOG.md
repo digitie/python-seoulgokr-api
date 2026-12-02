@@ -2,6 +2,18 @@
 
 ## 다음 릴리스
 
+- **형식 변경(schema drift) 감지**: 서비스마다 "모델 필드 → 원천 키 alias" 표
+  (`parsers/services.py`)를 두고 파서와 검사가 같은 표를 쓴다. 응답 row가 1개 이상인데
+  어떤 필드의 alias가 **모든 row에서** 키로 없으면 `SeoulSchemaDriftError`
+  (`SeoulParseError` 하위)를 낸다. 값이 빈 키와 일부 row에만 없는 희소 필드는 정상이다.
+  메시지·속성에는 서비스, 사라진 필드와 alias, 처음 보는 키(사라진 이름과 닮은 키 먼저,
+  최대 10개)만 싣고 값은 싣지 않는다. 기본은 실패이고 `SeoulOpenDataConfig(schema_drift="warn")`
+  으로 경고(`SeoulSchemaDriftWarning`)만 내게 할 수 있다.
+- `GetParkingInfo`(OA-21709) 실시간 응답은 좌표 키를 싣지 않는다(2026-12-02 실측). 이 두
+  필드는 검사에서 명시적으로 빼고, `ParkingRealtime.latitude/longitude`는 항상 `None`이다.
+- `INFO-000`과 양수 건수인데 row를 찾지 못한 응답은 빈 결과가 아니라 `SeoulParseError`다.
+- `directAt`(급행) 7(특급)을 `True`로 읽고, 참·거짓 코드에 없는 값은 `False`가 아니라
+  `None`으로 둔다(`lstcarAt` 포함).
 - HTTP 기본 차단, `Retry-After` 공유 cooldown, envelope 검증, 전체역 opt-in과
   clean-install/secret-scan CI gate를 추가했다.
 - 응답 provenance의 인증키 재귀 redaction, 주입 client timeout, credential별 limiter,

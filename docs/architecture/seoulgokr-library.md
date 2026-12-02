@@ -32,6 +32,11 @@ seoulgokr client facade
 - upstream service name과 field name을 raw provenance에 남긴다.
 - typed model은 안정적으로 소비할 필드만 노출하되, `raw` mapping을 버리지 않는다.
 - 필드 추가에 tolerant하고, 필수 필드 누락은 source별 parse error로 명확히 보고한다.
+- 형식 변경 감지: 서비스별 "모델 필드 → 원천 키 alias" 표 하나를 파서와 검사가 함께
+  쓴다. 응답 row 전체에서 어떤 필드의 alias가 키로 하나도 없으면(키 부재)
+  `SeoulSchemaDriftError`다. 값이 빈 키, 일부 row에만 없는 희소 필드, 처음 보는 새 키는
+  실패 사유가 아니다. 원천 명세상 통째로 없을 수 있는 필드는 표 옆에 이유와 함께 명시적으로
+  뺀다(현재 `GetParkingInfo`의 좌표). 기본은 실패, `schema_drift="warn"`은 경고만 낸다.
 - `observed_at`/`recptnDt`/`CUR_PRK_TIME`과 provider가 요청한 `fetched_at`을 구분한다.
 - `list_total_count`는 pagination 계획에 사용하되, 실시간 API에서 과도한 전체 조회를
   유도하지 않도록 caller의 상한을 둔다. 전체역 endpoint는 pagination 없는 upstream

@@ -9,6 +9,7 @@ from .errors import (
     SeoulParseError,
     SeoulQuotaError,
     SeoulRateLimitError,
+    SeoulSchemaDriftError,
     SeoulUpstreamError,
 )
 from .models import (
@@ -20,6 +21,7 @@ from .models import (
     SubwayPosition,
     TrafficInfo,
 )
+from .parsers.schema_drift import SeoulSchemaDriftWarning
 
 __all__ = [
     "CityData",
@@ -34,6 +36,8 @@ __all__ = [
     "SeoulParseError",
     "SeoulQuotaError",
     "SeoulRateLimitError",
+    "SeoulSchemaDriftError",
+    "SeoulSchemaDriftWarning",
     "SeoulUpstreamError",
     "SubwayArrival",
     "SubwayPosition",

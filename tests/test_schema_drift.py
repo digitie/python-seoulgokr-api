@@ -1,0 +1,198 @@
+"""원천 응답 형식 변경(schema drift) 감지 — 키 부재와 값 비어 있음을 구분한다."""
+
+from __future__ import annotations
+
+import copy
+import pickle
+from typing import Any
+
+import httpx
+import pytest
+from _samples import arrival_row, load_bytes, load_json
+
+from seoulgokr import (
+    SeoulOpenDataClient,
+    SeoulParseError,
+    SeoulSchemaDriftError,
+    SeoulSchemaDriftWarning,
+)
+from seoulgokr.parsers import (
+    parse_citydata,
+    parse_parking_lots,
+    parse_parking_realtime,
+    parse_payload,
+    parse_subway_arrivals,
+    parse_subway_positions,
+    parse_traffic_info,
+)
+
+
+def test_live_samples_match_every_alias_table() -> None:
+    """2026-12-02 실제 응답 6종이 현재 alias 표로 형식 변경 없이 읽힌다."""
+
+    _, traffic = parse_traffic_info(
+        parse_payload(load_bytes("traffic.xml"), content_type="application/xml")
+    )
+    _, arrivals = parse_subway_arrivals(load_json("arrivals.json"))
+    _, positions = parse_subway_positions(load_json("positions.json"))
+    _, realtime = parse_parking_realtime(load_json("parking_rt.json"))
+    _, lots = parse_parking_lots(load_json("parking_lots.json"))
+    _, citydata = parse_citydata(load_json("citydata.json"))
+
+    assert traffic[0].process_speed_kph is not None
+    assert all(item.station_id and item.received_at for item in arrivals)
+    assert all(item.train_no and item.express is not None for item in positions)
+    assert all(item.current_vehicle_count is not None for item in realtime)
+    assert all(item.weekday_open_time and item.latitude is not None for item in lots)
+    assert citydata[0].area_code and citydata[0].area_congestion_level
+
+
+def test_realtime_parking_has_no_coordinates_in_the_live_response() -> None:
+    """OA-21709 실시간 응답은 좌표 키가 없다 — 검사에서 뺐고 값은 None이다."""
+
+    payload = load_json("parking_rt.json")
+    keys = {key for row in payload["GetParkingInfo"]["row"] for key in row}
+
+    _, items = parse_parking_realtime(payload)
+
+    assert not keys & {"LAT", "LNG", "lat", "lng"}
+    assert all(item.latitude is None and item.longitude is None for item in items)
+
+
+def test_renamed_key_on_every_row_raises_without_values() -> None:
+    payload = load_json("parking_rt.json")
+    for row in payload["GetParkingInfo"]["row"]:
+        row["NOW_PRK_VHCL_CNT_V2"] = row.pop("NOW_PRK_VHCL_CNT")
+
+    with pytest.raises(SeoulSchemaDriftError) as caught:
+        parse_parking_realtime(payload)
+
+    error = caught.value
+    assert isinstance(error, SeoulParseError)
+    assert error.service == "GetParkingInfo"
+    assert error.missing == {"current_vehicle_count": ("NOW_PRK_VHCL_CNT",)}
+    # 사라진 이름과 닮은 새 키가 맨 앞에 온다.
+    assert error.unknown_keys[0] == "NOW_PRK_VHCL_CNT_V2"
+    assert len(error.unknown_keys) <= 10
+    # 값(주차장 이름·주소)은 메시지에 싣지 않는다.
+    assert "세종로" not in str(error)
+
+
+def test_key_missing_on_some_rows_is_a_sparse_field() -> None:
+    payload = load_json("positions.json")
+    del payload["realtimePositionList"][0]["statnTnm"]
+
+    _, items = parse_subway_positions(payload)
+
+    assert items[0].destination_name is None
+    assert items[1].destination_name is not None
+
+
+def test_present_key_with_empty_value_is_normal() -> None:
+    payload = load_json("arrivals.json")
+    for row in payload["realtimeArrivalList"]:
+        row["trainLineNm"] = ""
+        row["subwayNm"] = None
+
+    _, items = parse_subway_arrivals(payload)
+
+    assert all(item.train_line_name is None for item in items)
+
+
+def test_alias_match_ignores_case_and_underscores() -> None:
+    payload = load_json("parking_lots.json")
+    for row in payload["GetParkInfo"]["row"]:
+        row["last_data_sync_tm"] = row.pop("LAST_DATA_SYNC_TM")
+
+    _, items = parse_parking_lots(payload)
+
+    assert items[0].last_data_sync_time is not None
+
+
+def test_citydata_block_rename_is_detected() -> None:
+    payload = load_json("citydata.json")
+    payload["CITYDATA"]["ROAD_TRAFFIC_STTS_V2"] = payload["CITYDATA"].pop(
+        "ROAD_TRAFFIC_STTS"
+    )
+
+    with pytest.raises(SeoulSchemaDriftError, match="road_traffic"):
+        parse_citydata(payload)
+
+
+def test_warn_mode_keeps_rows_and_warns() -> None:
+    payload = load_json("parking_lots.json")
+    for row in payload["GetParkInfo"]["row"]:
+        row.pop("TPKCT")
+
+    with pytest.warns(SeoulSchemaDriftWarning, match="capacity"):
+        _, items = parse_parking_lots(payload, schema_drift="warn")
+
+    assert items and all(item.capacity is None for item in items)
+
+
+def test_drift_error_survives_pickle() -> None:
+    error = SeoulSchemaDriftError("TrafficInfo", {"link_id": ("link_id",)}, ("LINK",))
+
+    restored = pickle.loads(pickle.dumps(error))
+
+    assert restored.missing == error.missing
+    assert restored.unknown_keys == ("LINK",)
+    assert str(restored) == str(error)
+
+
+def test_positive_total_without_rows_is_not_an_empty_result() -> None:
+    payload = load_json("parking_lots.json")
+    payload["GetParkInfo"]["rows_v2"] = payload["GetParkInfo"].pop("row")
+
+    with pytest.raises(SeoulParseError, match="row를 찾지 못했습니다"):
+        parse_parking_lots(payload)
+
+
+@pytest.mark.parametrize(
+    ("direct", "expected"), [("0", False), ("1", True), ("7", True), ("9", None)]
+)
+def test_express_flag_maps_only_known_codes(direct: str, expected: bool | None) -> None:
+    payload = load_json("positions.json")
+    payload["realtimePositionList"][0]["directAt"] = direct
+
+    _, items = parse_subway_positions(payload)
+
+    assert items[0].express is expected
+
+
+@pytest.mark.asyncio
+async def test_client_raises_by_default_and_config_can_warn(config: Any) -> None:
+    drifted = copy.deepcopy(load_json("arrivals.json"))
+    for row in drifted["realtimeArrivalList"]:
+        row["arrivalSeconds"] = row.pop("barvlDt")
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=drifted)
+
+    async with (
+        httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http_client,
+        SeoulOpenDataClient(config=config, http_client=http_client) as client,
+    ):
+        with pytest.raises(SeoulSchemaDriftError, match="arrival_seconds"):
+            await client.subway_arrivals("서울")
+
+    warn_config = config.model_copy(update={"schema_drift": "warn"})
+    async with (
+        httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http_client,
+        SeoulOpenDataClient(config=warn_config, http_client=http_client) as client,
+    ):
+        with pytest.warns(SeoulSchemaDriftWarning):
+            result = await client.subway_arrivals("서울")
+
+    assert result.items and result.items[0].arrival_seconds is None
+
+
+def test_arrival_helper_row_passes_the_guard() -> None:
+    _, items = parse_subway_arrivals(
+        {
+            "errorMessage": {"code": "INFO-000", "message": "정상", "total": 1},
+            "realtimeArrivalList": [arrival_row("서울")],
+        }
+    )
+
+    assert items[0].station_name == "서울"

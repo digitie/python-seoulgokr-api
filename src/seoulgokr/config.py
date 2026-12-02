@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import posixpath
 import re
-from typing import ClassVar
+from typing import ClassVar, Literal
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -59,6 +59,12 @@ class SeoulOpenDataConfig(BaseModel):
         default=16 * 1024 * 1024, ge=1024, le=128 * 1024 * 1024
     )
     user_agent: str = "python-seoulgokr-api/0.1"
+    schema_drift: Literal["raise", "warn"] = "raise"
+    """응답 row 전체에서 모델 필드의 원천 키가 사라졌을 때(형식 변경)의 처리.
+
+    ``raise``(기본)는 :class:`SeoulSchemaDriftError`, ``warn``은 경고만 내고 해당 필드를
+    ``None``으로 둔다.
+    """
 
     _KEY_ENV_NAMES: ClassVar[tuple[str, ...]] = (
         "SEOUL_OPEN_DATA_API_KEY",
