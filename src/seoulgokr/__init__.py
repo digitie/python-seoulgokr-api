@@ -3,6 +3,8 @@
 from .client import SeoulOpenDataClient
 from .config import SeoulOpenDataConfig
 from .errors import (
+    SeoulBookstoreSchemaError,
+    SeoulBookstoreSnapshotError,
     SeoulConfigurationError,
     SeoulGokrError,
     SeoulHttpError,
@@ -17,6 +19,7 @@ from .models import (
     ParkingLot,
     ParkingRealtime,
     SeoulApiResult,
+    SeoulBookstore,
     SubwayArrival,
     SubwayPosition,
     TrafficInfo,
@@ -28,6 +31,9 @@ __all__ = [
     "ParkingLot",
     "ParkingRealtime",
     "SeoulApiResult",
+    "SeoulBookstore",
+    "SeoulBookstoreSchemaError",
+    "SeoulBookstoreSnapshotError",
     "SeoulConfigurationError",
     "SeoulGokrError",
     "SeoulHttpError",

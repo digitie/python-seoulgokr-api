@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable, Mapping
-from typing import Any, Self, TypeVar
+from collections.abc import AsyncIterator, Callable, Mapping
+from typing import Any, Final, Self, TypeVar
 
 import httpx
 
 from .config import SeoulOpenDataConfig
 from .errors import (
+    SeoulBookstoreSnapshotError,
     SeoulConfigurationError,
     SeoulParseError,
     SeoulUpstreamError,
@@ -24,6 +25,7 @@ from .models import (
     SubwayPosition,
     TrafficInfo,
 )
+from .models.bookstore import SeoulBookstore
 from .parsers import (
     ParsedEnvelope,
     parse_citydata,
@@ -34,10 +36,22 @@ from .parsers import (
     parse_subway_positions,
     parse_traffic_info,
 )
+from .parsers.bookstore import (
+    BOOKSTORE_SERVICE,
+    BOOKSTORE_SOURCE_ID,
+    parse_bookstores,
+)
 from .redaction import redact_value
 from .transport import AsyncSeoulTransport, RetryBudget, TransportResponse
 
 T = TypeVar("T")
+
+#: 서울 Open API 한 호출의 행 상한. 넘기면 upstream이 ``ERROR-336``으로 거절한다.
+BOOKSTORE_MAX_PAGE_SIZE: Final = 1000
+
+#: 전량 순회의 기본 선언 총계 상한. 2026-09-19 live 총계 606건의 30배가 넘는다 —
+#: 무한 순회·비정상 총계 차단용이지 수집량 조절 손잡이가 아니다.
+BOOKSTORE_DEFAULT_MAX_ITEMS: Final = 20_000
 
 
 class SeoulOpenDataClient:
@@ -267,6 +281,104 @@ class SeoulOpenDataClient:
             end_index=end_index,
             filter_value=address,
         )
+
+    async def bookstores(
+        self,
+        *,
+        start_index: int = 1,
+        end_index: int = BOOKSTORE_MAX_PAGE_SIZE,
+        response_format: str = "json",
+    ) -> SeoulApiResult[SeoulBookstore]:
+        """`OA-21062` 서울 책방(서점) 현황정보 한 페이지를 조회한다.
+
+        열 누락·봉투 누락은 ``SeoulBookstoreSchemaError``로 거절한다(``None``으로
+        채우지 않는다). 전량이 필요하면 :meth:`iter_bookstore_pages`를 쓴다.
+        """
+
+        response_format = _normalize_response_format(
+            response_format, allowed={"json", "xml"}, service=BOOKSTORE_SERVICE
+        )
+
+        return await self._query(
+            source_id=BOOKSTORE_SOURCE_ID,
+            service=BOOKSTORE_SERVICE,
+            parser=parse_bookstores,
+            api="general",
+            response_format=response_format,
+            start_index=start_index,
+            end_index=end_index,
+            filter_value="",
+        )
+
+    async def iter_bookstore_pages(
+        self,
+        *,
+        page_size: int = BOOKSTORE_MAX_PAGE_SIZE,
+        max_items: int = BOOKSTORE_DEFAULT_MAX_ITEMS,
+        response_format: str = "json",
+    ) -> AsyncIterator[SeoulApiResult[SeoulBookstore]]:
+        """`OA-21062` 전량을 페이지 단위로 순회하고 선언 총계와 대조한다.
+
+        - 다음 페이지는 **받은 행 수**로 전진한다(총계로 건너뛰지 않는다).
+        - 첫 페이지의 ``list_total_count``가 기준이다. 이후 페이지의 총계가 다르거나,
+          총계에 닿기 전에 빈 페이지·``INFO-200``이 오거나, 받은 행이 총계를 넘으면
+          ``SeoulBookstoreSnapshotError``다. 선언 총계가 ``max_items``를 넘어도 같다.
+        - 첫 요청이 ``INFO-200``이거나 총계가 0이면 페이지 없이 끝난다. 빈 스냅샷을
+          실패로 볼지는 호출자가 정한다.
+
+        예외는 마지막 페이지를 내보낸 **뒤**에도 날 수 있으므로, 전량 스냅샷으로
+        적재하는 호출자는 순회가 정상 종료한 뒤에만 완결로 봐야 한다.
+        """
+
+        if not 1 <= page_size <= BOOKSTORE_MAX_PAGE_SIZE:
+            raise SeoulConfigurationError(
+                f"page_size는 1~{BOOKSTORE_MAX_PAGE_SIZE}여야 합니다"
+            )
+        if max_items < 1:
+            raise SeoulConfigurationError("max_items는 양수여야 합니다")
+        received = 0
+        declared: int | None = None
+        while True:
+            start = received + 1
+            page = await self.bookstores(
+                start_index=start,
+                end_index=start + page_size - 1,
+                response_format=response_format,
+            )
+            if page.result_code == "INFO-200":
+                if declared is None or received == declared:
+                    return
+                raise SeoulBookstoreSnapshotError(
+                    f"{BOOKSTORE_SERVICE} 순회가 총계 {declared}건 중 {received}건에서 "
+                    "INFO-200으로 끝났습니다"
+                )
+            total = page.list_total_count
+            assert total is not None  # parse_bookstores가 INFO-000에서 보장한다
+            if declared is None:
+                if total > max_items:
+                    raise SeoulBookstoreSnapshotError(
+                        f"{BOOKSTORE_SERVICE} 선언 총계 {total}건이 상한 {max_items}건을 넘습니다"
+                    )
+                declared = total
+            elif total != declared:
+                raise SeoulBookstoreSnapshotError(
+                    f"{BOOKSTORE_SERVICE} 순회 중 총계가 {declared}건에서 {total}건으로 바뀌었습니다"
+                )
+            if not page.items:
+                if declared == 0:
+                    return
+                raise SeoulBookstoreSnapshotError(
+                    f"{BOOKSTORE_SERVICE} 순회가 총계 {declared}건 중 {received}건에서 "
+                    "빈 페이지를 받았습니다"
+                )
+            received += len(page.items)
+            if received > declared:
+                raise SeoulBookstoreSnapshotError(
+                    f"{BOOKSTORE_SERVICE} 받은 행 {received}건이 총계 {declared}건을 넘습니다"
+                )
+            yield page
+            if received == declared:
+                return
 
     async def citydata(
         self,

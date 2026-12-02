@@ -26,6 +26,14 @@ seoulgokr client facade
 - `realtimeStationArrival/ALL` (`OA-15799`): 전체역 도착 endpoint
 - `GetParkingInfo`/`GetParkInfo` (`OA-21709`/`OA-13122`): 실시간·기준 주차정보
 - `citydata` (`OA-21285`): 장소 단위 실시간 도시데이터와 nested block
+- `TbSlibBookstoreInfo` (`OA-21062`): 서울 책방(서점) 현황정보. `bookstores()`는 한
+  페이지, `iter_bookstore_pages()`는 전량을 받은 행 수로 전진하며 첫 페이지의
+  `list_total_count`와 대조한다(총계 변경·조기 종료·초과·상한 초과는
+  `SeoulBookstoreSnapshotError`). 문서화된 12열 중 하나라도 어느 행에서 빠지거나
+  `list_total_count`가 없으면 `SeoulBookstoreSchemaError`(`SeoulSchemaDriftError` 하위형)다 —
+  열 누락을 `None`으로 채우지 않고, `schema_drift="warn"`이어도 거절한다. 2026-12-02 운영
+  전량(606행) 실측에서 12열은 모든 행에 있었고 `STORE_SEQ_NO`는 전부 정수, 좌표는 전부 수 문자열이었다. 추가 열은 `raw`에 보존한다. 좌표 열 이름이 뒤집혀 있다
+  (`XCNTS`=위도, `YDNTS`=경도). 소비자: `kor-travel-map` 서울 책방 적재.
 
 ## 데이터 계약
 

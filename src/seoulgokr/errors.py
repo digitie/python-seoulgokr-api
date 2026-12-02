@@ -128,7 +128,13 @@ class SeoulHttpError(SeoulGokrError):
 
 
 class SeoulUpstreamError(SeoulGokrError):
-    """HTTP 200 안에 담긴 서울 API application-level 오류다."""
+    """HTTP 200 안에 담긴 서울 API application-level 오류다.
+
+    ``failure_kind``는 일일 한도 초과(:func:`is_upstream_quota_error` — ``ERROR-337``이나
+    명시적 quota 문구)일 때 ``"quota"``, 그 밖에는 ``None``이다. 소비자가 같은 날
+    재시도해도 풀리지 않는 실패를 예외 타입이 아니라 이 속성으로 가를 수 있게 한다
+    (형제 provider 라이브러리들의 ``failure_kind`` 규약과 같다).
+    """
 
     def __init__(
         self,
@@ -144,4 +150,59 @@ class SeoulUpstreamError(SeoulGokrError):
         self.service = service
         self.request = dict(request or {})
         self.retryable = retryable
+        self.failure_kind: str | None = (
+            "quota" if is_upstream_quota_error(code, message) else None
+        )
         super().__init__(f"서울 Open API {service} {code}: {message}")
+
+
+class SeoulBookstoreSchemaError(SeoulSchemaDriftError):
+    """서울 책방(OA-21062) 응답의 열·봉투 구조가 계약과 달라졌다(schema drift).
+
+    범용 :class:`SeoulSchemaDriftError`보다 엄격하다 — **한 행이라도** 열이 빠지면 낸다
+    (범용 규칙은 모든 행에서 사라진 키만). 전량 스냅샷이고 typed field에 기본값이 없어
+    빠진 열을 ``None``으로 채울 수 없기 때문이다. ``schema_drift="warn"``이어도 낸다.
+
+    ``missing``(부모 속성)은 열 이름 → ``(열 이름,)``이다. 추가로 ``missing_fields``는 모든
+    행을 훑어 모은 누락 열(원천 정의 순서), ``affected_rows``는 하나 이상을 빠뜨린 행 수,
+    ``total_rows``는 응답 행 수다. 값은 싣지 않는다.
+    """
+
+    def __init__(
+        self,
+        service: str,
+        missing_fields: tuple[str, ...],
+        affected_rows: int,
+        total_rows: int,
+        unknown_keys: tuple[str, ...] = (),
+    ) -> None:
+        super().__init__(service, {name: (name,) for name in missing_fields}, unknown_keys)
+        self.missing_fields = tuple(missing_fields)
+        self.affected_rows = affected_rows
+        self.total_rows = total_rows
+        self.args = (f"{self.args[0]} ({affected_rows}/{total_rows}행)",)
+
+    def __reduce__(  # type: ignore[override]
+        self,
+    ) -> tuple[
+        type[SeoulBookstoreSchemaError],
+        tuple[str, tuple[str, ...], int, int, tuple[str, ...]],
+    ]:
+        return (
+            self.__class__,
+            (
+                self.service,
+                self.missing_fields,
+                self.affected_rows,
+                self.total_rows,
+                self.unknown_keys,
+            ),
+        )
+
+
+class SeoulBookstoreSnapshotError(SeoulParseError):
+    """전량 순회가 선언 총계(``list_total_count``)와 맞지 않게 끝났다.
+
+    중간에 총계가 바뀌었거나, 총계에 닿기 전에 빈 페이지·``INFO-200``이 왔거나,
+    받은 행이 총계를 넘었거나, 총계가 호출자 상한을 넘었다.
+    """

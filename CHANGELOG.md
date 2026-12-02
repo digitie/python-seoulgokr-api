@@ -29,3 +29,8 @@
 - JSON/XML 공통 envelope, typed model, raw provenance, timeout/retry/backoff 추가
 - `sample` 페이지 상한, 서비스별 최소 호출 간격, 선택적 일일 예산, key redaction 추가
 - `kor-travel-map` 공통 인증키 환경변수 별칭 지원
+- 서울 책방(서점) 현황정보 `OA-21062`(`TbSlibBookstoreInfo`): `bookstores()`·
+  `iter_bookstore_pages()`, typed `SeoulBookstore`, 열 누락 drift 오류
+  `SeoulBookstoreSchemaError`(`SeoulSchemaDriftError` 하위형, 한 행 누락도 거절·warn 모드에서도
+  거절·`seoulgokr` logger WARNING), 총계 대조 오류 `SeoulBookstoreSnapshotError`
+- `SeoulUpstreamError.failure_kind`: 일일 한도(`ERROR-337`·quota 문구)면 `"quota"`

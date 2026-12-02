@@ -1,5 +1,6 @@
 """서울 provider typed models."""
 
+from .bookstore import SeoulBookstore
 from .citydata import CityData
 from .common import SeoulApiResult
 from .parking import ParkingLot, ParkingRealtime
@@ -11,6 +12,7 @@ __all__ = [
     "ParkingLot",
     "ParkingRealtime",
     "SeoulApiResult",
+    "SeoulBookstore",
     "SubwayArrival",
     "SubwayPosition",
     "TrafficInfo",
