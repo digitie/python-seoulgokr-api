@@ -43,7 +43,7 @@ def test_live_samples_match_every_alias_table() -> None:
     assert all(item.station_id and item.received_at for item in arrivals)
     assert all(item.train_no and item.express is not None for item in positions)
     assert all(item.current_vehicle_count is not None for item in realtime)
-    assert all(item.weekday_open_time and item.latitude is not None for item in lots)
+    assert all(item.weekday_open_time for item in lots)
     assert citydata[0].area_code and citydata[0].area_congestion_level
 
 
@@ -196,3 +196,38 @@ def test_arrival_helper_row_passes_the_guard() -> None:
     )
 
     assert items[0].station_name == "서울"
+
+
+def test_zero_coordinates_in_live_parking_lots_are_missing_not_a_point() -> None:
+    """2026-12-02 GetParkInfo 표본은 좌표 자리에 0.0을 싣는다 — 좌표가 아니라 결측이다."""
+
+    payload = load_json("parking_lots.json")
+    raw_points = {(row["LAT"], row["LOT"]) for row in payload["GetParkInfo"]["row"]}
+
+    _, items = parse_parking_lots(payload)
+
+    assert raw_points == {(0.0, 0.0)}
+    assert all(item.latitude is None and item.longitude is None for item in items)
+    assert all(item.raw["LAT"] == 0.0 for item in items)
+
+
+@pytest.mark.parametrize(
+    ("lat", "lot", "expected"),
+    [
+        ("37.5665", "126.978", (37.5665, 126.978)),
+        ("0", "126.978", (None, None)),
+        ("37.5665", "0.0", (None, None)),
+        ("126.978", "37.5665", (None, None)),  # 위경도가 뒤바뀐 값
+        ("", "126.978", (None, None)),
+    ],
+)
+def test_parking_lot_coordinates_must_fall_inside_korea(
+    lat: str, lot: str, expected: tuple[float | None, float | None]
+) -> None:
+    payload = load_json("parking_lots.json")
+    row = payload["GetParkInfo"]["row"][0]
+    row["LAT"], row["LOT"] = lat, lot
+
+    _, items = parse_parking_lots(payload)
+
+    assert (items[0].latitude, items[0].longitude) == expected

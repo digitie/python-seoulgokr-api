@@ -115,10 +115,27 @@ CITYDATA_FIELDS: FieldAliases = {
     "subway": ("SUB_STTS", "SUBWAY"),
 }
 
+# 대한민국 좌표 범위(WGS84). 원천은 좌표가 없을 때 0.0을 싣는다(2026-12-02 GetParkInfo 표본
+# 5행 모두 LAT=LOT=0.0) — 범위 밖 값은 좌표가 아니라 결측이다.
+_KOREA_LAT = (33.0, 39.0)
+_KOREA_LON = (124.0, 132.0)
+
 _EXPRESS_TRUE = frozenset({"1", "7"})
 """``directAt`` — 1 급행, 7 특급, 0 아님(서울 지하철 실시간 열차 위치 명세)."""
 _FLAG_TRUE = frozenset({"1", "true", "y", "yes", "예"})
 _FLAG_FALSE = frozenset({"0", "false", "n", "no", "아니오"})
+
+
+def _korea_point(
+    lat: float | None, lon: float | None
+) -> tuple[float | None, float | None]:
+    """대한민국 범위 안의 위경도 쌍만 좌표로 본다. 하나라도 밖(0.0 포함)이면 둘 다 ``None``."""
+
+    if lat is None or lon is None:
+        return None, None
+    if not (_KOREA_LAT[0] <= lat <= _KOREA_LAT[1] and _KOREA_LON[0] <= lon <= _KOREA_LON[1]):
+        return None, None
+    return lat, lon
 
 
 def _flag(
@@ -244,6 +261,9 @@ def parse_parking_realtime(
 def _parking_realtime(row: Mapping[str, Any]) -> ParkingRealtime:
     _require_identifier(row, "GetParkingInfo", "PKLT_CD", "PKLT_NM")
     f = PARKING_REALTIME_FIELDS
+    latitude, longitude = _korea_point(
+        float_value(row, *f["latitude"]), float_value(row, *f["longitude"])
+    )
     return ParkingRealtime(
         parking_lot_id=text_value(row, *f["parking_lot_id"]),
         parking_lot_name=text_value(row, *f["parking_lot_name"]),
@@ -251,8 +271,8 @@ def _parking_realtime(row: Mapping[str, Any]) -> ParkingRealtime:
         capacity=int_value(row, *f["capacity"]),
         current_vehicle_count=int_value(row, *f["current_vehicle_count"]),
         current_update_time=text_value(row, *f["current_update_time"]),
-        latitude=float_value(row, *f["latitude"]),
-        longitude=float_value(row, *f["longitude"]),
+        latitude=latitude,
+        longitude=longitude,
         raw=dict(row),
     )
 
@@ -277,6 +297,9 @@ def parse_parking_lots(
 def _parking_lot(row: Mapping[str, Any]) -> ParkingLot:
     _require_identifier(row, "GetParkInfo", "PKLT_CD", "PKLT_NM")
     f = PARKING_LOT_FIELDS
+    latitude, longitude = _korea_point(
+        float_value(row, *f["latitude"]), float_value(row, *f["longitude"])
+    )
     return ParkingLot(
         parking_lot_id=text_value(row, *f["parking_lot_id"]),
         parking_lot_name=text_value(row, *f["parking_lot_name"]),
@@ -289,8 +312,8 @@ def _parking_lot(row: Mapping[str, Any]) -> ParkingLot:
         saturday_close_time=text_value(row, *f["saturday_close_time"]),
         holiday_open_time=text_value(row, *f["holiday_open_time"]),
         holiday_close_time=text_value(row, *f["holiday_close_time"]),
-        latitude=float_value(row, *f["latitude"]),
-        longitude=float_value(row, *f["longitude"]),
+        latitude=latitude,
+        longitude=longitude,
         last_data_sync_time=text_value(row, *f["last_data_sync_time"]),
         raw=dict(row),
     )

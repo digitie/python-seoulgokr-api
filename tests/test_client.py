@@ -875,7 +875,7 @@ def test_static_parking_holiday_and_coordinate_aliases_are_preserved():
                         "WE_OPER_END_TM": "",
                         "LHLDY_BGNG": "00:00",
                         "LHLDY": "23:59",
-                        "LAT": "",
+                        "LAT": "37.55",
                         "LOT": "126.97",
                         "LAST_DATA_SYNC_TM": "",
                     }
@@ -887,6 +887,7 @@ def test_static_parking_holiday_and_coordinate_aliases_are_preserved():
     assert envelope.list_total_count == 1
     assert items[0].holiday_open_time == "00:00"
     assert items[0].holiday_close_time == "23:59"
+    assert items[0].latitude == 37.55
     assert items[0].longitude == 126.97
 
 

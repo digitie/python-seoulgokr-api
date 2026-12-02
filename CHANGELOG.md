@@ -11,6 +11,9 @@
   으로 경고(`SeoulSchemaDriftWarning`)만 내게 할 수 있다.
 - `GetParkingInfo`(OA-21709) 실시간 응답은 좌표 키를 싣지 않는다(2026-12-02 실측). 이 두
   필드는 검사에서 명시적으로 빼고, `ParkingRealtime.latitude/longitude`는 항상 `None`이다.
+  좌표는 `parking_lots()`(`GetParkInfo`)의 값을 `PKLT_CD`(`parking_lot_id`)로 붙인다.
+- 주차장 위경도는 대한민국 범위(위도 33~39, 경도 124~132) 안의 쌍만 좌표로 본다. 원천이 좌표
+  대신 싣는 `0.0`(2026-12-02 `GetParkInfo` 표본 5행 전부)이나 범위 밖 값은 둘 다 `None`이다.
 - `INFO-000`과 양수 건수인데 row를 찾지 못한 응답은 빈 결과가 아니라 `SeoulParseError`다.
 - `directAt`(급행) 7(특급)을 `True`로 읽고, 참·거짓 코드에 없는 값은 `False`가 아니라
   `None`으로 둔다(`lstcarAt` 포함).

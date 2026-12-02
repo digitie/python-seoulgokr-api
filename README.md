@@ -53,6 +53,14 @@ asyncio.run(main())
 경우에만 호출하며, `sample` 키는 사용할 수 없다. `INFO-200`은 빈 결과로 반환하고,
 `INFO-000`인데 필수 envelope나 식별 필드가 없는 응답은 파싱 오류로 거부한다.
 
+## 주차장 좌표
+
+실시간 주차대수 `parking_realtime()`(OA-21709 `GetParkingInfo`)는 원천 응답에 좌표가 없어
+`latitude`/`longitude`가 항상 `None`이다. 좌표는 기준정보 `parking_lots()`(OA-13122
+`GetParkInfo`)의 값을 `parking_lot_id`(`PKLT_CD`)로 붙인다. 기준정보의 위경도는 대한민국
+범위(위도 33~39, 경도 124~132) 안의 쌍만 좌표로 보고, 원천이 좌표 대신 싣는 `0.0`이나 범위 밖
+값은 둘 다 `None`이다(원문은 `raw`).
+
 ## quota와 장애 처리
 
 - 일반 API 페이지 범위는 한 호출 1,000건 이하, `sample` 키는 5건 이하로 사전 차단한다.
