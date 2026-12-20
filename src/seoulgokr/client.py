@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from collections.abc import AsyncIterator, Callable, Mapping
 from typing import Any, Final, Self, TypeVar
 
@@ -104,12 +103,17 @@ class SeoulOpenDataClient:
         self.config = self.transport.config
         self._owns_transport = transport is None
 
+    async def aclose(self) -> None:
+        """내부 HTTP transport 리소스를 명시적으로 닫는다."""
+
+        if self._owns_transport:
+            await self.transport.aclose()
+
     async def __aenter__(self) -> Self:
         return self
 
     async def __aexit__(self, exc_type: object, exc: object, tb: object) -> None:
-        if self._owns_transport:
-            await self.transport.aclose()
+        await self.aclose()
 
     async def traffic_info(
         self,
@@ -475,12 +479,7 @@ class SeoulOpenDataClient:
                     raise
                 response = None
                 payload = {}
-                delay = min(
-                    self.config.retry_backoff_seconds * (2**retry_attempt),
-                    self.config.retry_backoff_max_seconds,
-                )
-                if delay > 0:
-                    await asyncio.sleep(delay)
+                await self.transport._backoff(retry_attempt)
                 continue
             if recursion_error:
                 response = None

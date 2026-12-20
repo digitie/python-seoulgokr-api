@@ -10,12 +10,16 @@ permissions:
 
 jobs:
   test:
-    name: Python ${{ matrix.python-version }}
-    runs-on: ubuntu-latest
+    name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest]
         python-version: ["3.11", "3.12", "3.13"]
+        include:
+          - os: windows-latest
+            python-version: "3.12"
 
     steps:
       - name: Checkout
@@ -46,9 +50,6 @@ jobs:
       - name: Test
         run: uv run --locked --extra dev python -m pytest -q
 
-      - name: Run transport regression tests
-        run: uv run --locked --extra dev python -m pytest -q tests/test_client.py tests/test_limits.py
-
       - name: Build distributions
         run: uv run --locked --extra dev python -m build --wheel --sdist
 
@@ -68,5 +69,10 @@ jobs:
         run: |
           rm -rf /tmp/seoulgokr-clean
           uv venv /tmp/seoulgokr-clean/venv
-          uv pip install --python /tmp/seoulgokr-clean/venv/bin/python dist/*.whl
-          /tmp/seoulgokr-clean/venv/bin/python -c "import seoulgokr; print(seoulgokr.SeoulOpenDataClient.__name__)"
+          if [ -x /tmp/seoulgokr-clean/venv/bin/python ]; then
+            VENV_PY=/tmp/seoulgokr-clean/venv/bin/python
+          else
+            VENV_PY=/tmp/seoulgokr-clean/venv/Scripts/python.exe
+          fi
+          uv pip install --python "$VENV_PY" dist/*.whl
+          "$VENV_PY" -c "import seoulgokr; print(seoulgokr.SeoulOpenDataClient.__name__)"

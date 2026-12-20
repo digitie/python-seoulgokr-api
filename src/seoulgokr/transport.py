@@ -152,7 +152,7 @@ class AsyncSeoulTransport:
                 [
                     base_url,
                     *(
-                        quote(part, safe="/" if allow_slash else "")
+                        _quote_path_part(part, allow_slash=allow_slash)
                         for part, allow_slash in path_parts
                     ),
                 ]
@@ -319,6 +319,9 @@ class AsyncSeoulTransport:
                         break
                     await self._backoff(budget.used - 1)
                     continue
+                except httpx.HTTPError:
+                    network_failure = True
+                    break
                 if response_status == 429:
                     retry_after = _retry_after_seconds(response_headers)
                     if (
@@ -440,6 +443,13 @@ class AsyncSeoulTransport:
             )
         if delay > 0:
             await self._sleep(delay)
+
+
+def _quote_path_part(part: str, *, allow_slash: bool) -> str:
+    quoted = quote(part, safe="/" if allow_slash else "")
+    if not allow_slash and quoted in {".", ".."}:
+        return quoted.replace(".", "%2E")
+    return quoted
 
 
 def _retry_after_seconds(headers: Mapping[str, str]) -> float | None:

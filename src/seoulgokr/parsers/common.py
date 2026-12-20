@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 import xml.etree.ElementTree as ET
 from collections.abc import Mapping
@@ -185,9 +186,10 @@ def float_value(row: Mapping[str, Any], *names: str) -> float | None:
     if value is None or (isinstance(value, str) and not value.strip()):
         return None
     try:
-        return float(str(value).replace(",", "").strip())
+        parsed = float(str(value).replace(",", "").strip())
     except (TypeError, ValueError):
         return None
+    return parsed if math.isfinite(parsed) else None
 
 
 def bool_value(row: Mapping[str, Any], *names: str) -> bool | None:
@@ -405,9 +407,12 @@ def _int_or_none(value: Any) -> int | None:
     if value is None or (isinstance(value, str) and not value.strip()):
         return None
     try:
-        return int(float(str(value).replace(",", "").strip()))
+        parsed = float(str(value).replace(",", "").strip())
     except (TypeError, ValueError):
         return None
+    if not math.isfinite(parsed):
+        return None
+    return int(parsed)
 
 
 def normalize_key(value: str) -> str:
