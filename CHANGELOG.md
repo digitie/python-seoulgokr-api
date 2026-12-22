@@ -2,6 +2,7 @@
 
 ## 다음 릴리스
 
+- Python 기준을 3.12로 올렸다(`requires-python >=3.12`). 쓰는 앱이 모두 3.12다. CI도 3.12 하나로 돌린다. 공개 API와 해석 결과는 그대로다.
 - **형식 변경(schema drift) 감지**: 서비스마다 "모델 필드 → 원천 키 alias" 표
   (`parsers/services.py`)를 두고 파서와 검사가 같은 표를 쓴다. 응답 row가 1개 이상인데
   어떤 필드의 alias가 **모든 row에서** 키로 없으면 `SeoulSchemaDriftError`
