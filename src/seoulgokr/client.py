@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable, Mapping
-from typing import Any, Final, Self, TypeVar
+from typing import Any, Final, Self
 
 import httpx
 
@@ -42,8 +42,6 @@ from .parsers.bookstore import (
 )
 from .redaction import redact_value
 from .transport import AsyncSeoulTransport, RetryBudget, TransportResponse
-
-T = TypeVar("T")
 
 #: 서울 Open API 한 호출의 행 상한. 넘기면 upstream이 ``ERROR-336``으로 거절한다.
 BOOKSTORE_MAX_PAGE_SIZE: Final = 1000
@@ -415,7 +413,7 @@ class SeoulOpenDataClient:
             filter_value=area_name,
         )
 
-    async def _query(
+    async def _query[T](
         self,
         *,
         source_id: str,
@@ -500,7 +498,7 @@ class SeoulOpenDataClient:
         )
 
 
-def _result(
+def _result[T](
     source_id: str,
     service: str,
     response: Any,

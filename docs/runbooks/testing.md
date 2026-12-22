@@ -43,6 +43,6 @@ uv run --locked --extra dev python examples/sample_smoke.py
 
 ## CI와 merge gate
 
-`.github/workflows/ci.yml`은 Python 3.11·3.12·3.13에서 secret scan, Ruff, mypy,
+`.github/workflows/ci.yml`은 Python 3.12에서 secret scan, Ruff, mypy,
 pytest, wheel/sdist build, `twine check`, clean wheel import를 실행한다. CI가 green이고
 두 명의 독립 적대적 리뷰에서 P0/P1이 없을 때만 Draft PR을 Ready로 전환하고 merge한다.

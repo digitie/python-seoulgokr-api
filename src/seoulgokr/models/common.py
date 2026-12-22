@@ -5,13 +5,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Generic, TypeVar
-
-T = TypeVar("T")
+from typing import Any
 
 
 @dataclass(frozen=True)
-class SeoulApiResult(Generic[T]):
+class SeoulApiResult[T]:
     source_id: str
     service: str
     items: tuple[T, ...]
